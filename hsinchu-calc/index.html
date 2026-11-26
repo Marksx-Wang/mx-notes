@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>新竹買房預算計算機｜MX日常筆記</title>
+<meta name="description" content="輸入月收入和頭期款，看看新竹縣市一年的真實成交（內政部實價登錄）裡，有幾間在你的預算內。">
+<meta property="og:title" content="新竹買房預算計算機">
+<meta property="og:description" content="竹北、新竹市、湖口、竹東一年的實價登錄，每個點都是一筆成交。輸入你的月薪和頭期款試算。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+footer{max-width:1320px;margin:0 auto;padding:8px max(5vw,16px) 40px;color:var(--mute);font-size:14px}footer a{color:var(--ink)}
+
+/* VOICE everyday money tool, calm and exact
+   IDEA the notebook page from the video: graph paper, ink, red pen line where the budget cuts
+   PICTURE live scatter of every deal in the chosen district (坪 × 總價), budget line in red, affordable dots in red
+   COLOUR graph-paper ground, navy ink, red pen for the budget, green for 青安/雙薪 notes
+   TYPE LXGW WenKai TC for titles and figures + Noto Sans TC for text
+   LAYOUT laptop: title row, then chart (left, wide) beside inputs+results; phone: title, chart, sticky result strip, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#f8f4e8,#141821);--grid:light-dark(#d6e2ec,#232b38);--ink:light-dark(#222a46,#e6e9f2);--mute:light-dark(#6c6f7c,#9aa1b2);--pen:light-dark(#c43a30,#ff6a5c);--grn:light-dark(#28825a,#4ccf8e);--card:light-dark(#fffdf7,#1b202b);--line:light-dark(#222a46,#5a6378);--dot:light-dark(#b9b5aa,#4a5264)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:700 clamp(30px,4vw,46px)/1.1 "LXGW WenKai TC",serif;margin:0 0 6px;letter-spacing:-.01em}
+.lede{color:var(--mute);margin:0 0 20px;max-width:62ch}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:18px}
+.fig{position:relative;height:clamp(340px,48vh,520px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:"LXGW WenKai TC",serif;fill:var(--mute);font-size:14px;paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.big{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-bottom:8px}
+.big b{font:700 clamp(40px,6vw,64px)/1 "LXGW WenKai TC",serif;color:var(--pen)}
+.big span{font:700 20px "LXGW WenKai TC",serif}
+.sub{color:var(--mute);font-size:15px}
+.ctrl{display:grid;gap:14px}
+label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.row{display:flex;gap:8px;align-items:center}
+input[type=number],select{font:16px "Noto Sans TC",sans-serif;padding:9px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+input[type=range]{width:100%;accent-color:var(--pen);height:28px}
+.unit{white-space:nowrap;color:var(--mute);font-weight:500}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500}
+.chk input{width:20px;height:20px;accent-color:var(--pen)}
+.sum{font:400 17px/1.9 "LXGW WenKai TC",serif;margin:0;padding:0;list-style:none}
+.sum b{font-weight:700}
+.sum .r{color:var(--pen)}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{font:500 15px "Noto Sans TC",sans-serif;padding:8px 12px;border:2px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;min-height:40px}
+.presets button:hover{background:var(--bg)}
+.presets button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.note{font-size:14px;color:var(--mute);margin-top:18px;max-width:90ch}
+.tbl{overflow-x:auto;margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:700;color:var(--mute)}
+tr.on td{color:var(--pen);font-weight:700}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.res{position:sticky;top:env(safe-area-inset-top,0px);z-index:2}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+
+
+<div class="band">
+  <h1>新竹買房預算計算機</h1>
+  <p class="lede">輸入月收入和頭期款，看看新竹縣市一年的真實成交裡，有幾間在你的預算內。每個點都是一筆實價登錄。</p>
+  <div class="main">
+    <div>
+      <div class="card res" id="res">
+        <div class="big"><b id="cnt">56</b><span id="cntof">/ 1,461 間在預算內</span></div>
+        <div class="sub" id="cntsub">竹北市・總價上限 649 萬</div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="fig" id="fig"><svg id="svg" role="img" aria-label="成交散佈圖"></svg></div>
+      </div>
+      <div class="card tbl">
+        <table>
+          <thead><tr><th>地區</th><th>成交筆數</th><th>預算內</th><th>比例</th><th>成屋單價中位</th></tr></thead>
+          <tbody id="tb"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card ctrl">
+      <div class="presets" aria-label="範例">
+        <button type="button" data-p="single">小林（月薪 6 萬）</button>
+        <button type="button" data-p="dual">雙薪 12 萬</button>
+        <button type="button" data-p="zd">小林看竹東</button>
+      </div>
+      <label for="inc">家庭月收入<span class="row"><input id="inc" type="number" min="10000" step="1000" value="60000"><span class="unit">元</span></span></label>
+      <label for="share">房貸最多占收入 <span id="shareV">33%</span><input id="share" type="range" min="20" max="50" step="any" value="33.3333"></label>
+      <label for="down">頭期款<span class="row"><input id="down" type="number" min="0" step="10" value="130"><span class="unit">萬元</span></span></label>
+      <label for="rate">房貸利率<span class="row"><input id="rate" type="number" min="0.5" max="6" step="0.01" value="2.312"><span class="unit">%</span></span></label>
+      <label for="yrs">貸款年限<span class="row"><input id="yrs" type="number" min="10" max="40" step="1" value="30"><span class="unit">年</span></span></label>
+      <label for="ltv">銀行貸款成數 <span id="ltvV">8 成</span><input id="ltv" type="range" min="5" max="8" step="1" value="8"></label>
+      <label for="dist">想住的地區<select id="dist"></select></label>
+      <label class="chk"><input id="two" type="checkbox"> 只看兩房以上</label>
+      <ul class="sum" id="sum"></ul>
+    </div>
+  </div>
+  <p class="note">資料：內政部不動產實價登錄，2025/10–2026/9 新竹縣市大樓、華廈、公寓買賣（排除親友等特殊交易；總價含車位，單價扣除車位面積與價格；本計算機自行統計）。總價上限＝「月付上限可借金額」與「頭期款可撐起的總價」取較低者。散佈圖未畫出超過 100 坪或 6,000 萬的少數成交。僅供資訊參考，不構成投資建議。</p>
+</div>
+<footer>MX日常筆記・<a href="https://www.youtube.com/@mx日常筆記">YouTube 頻道</a>・影片：竹北一年 1,461 筆成交，月薪 6 萬的小林買得起幾間？</footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+let D = null;
+const S = {inc: 60000, share: 100 / 3, down: 130, rate: 2.312, yrs: 30, ltv: 8, dist: 0, two: false};
+const PRE = {
+  single: {inc: 60000, share: 100 / 3, down: 130, rate: 2.312, yrs: 30, ltv: 8, two: false},
+  dual: {inc: 120000, share: 100 / 3, down: 260, rate: 2.312, yrs: 30, ltv: 8, two: false},
+  zd: {inc: 60000, share: 100 / 3, down: 130, rate: 2.312, yrs: 30, ltv: 8, two: false, dist: 2}
+};
+const fmt = n => Math.round(n).toLocaleString('zh-TW');
+function calc() {
+  const r = S.rate / 100 / 12, n = S.yrs * 12;
+  const pay = S.inc * S.share / 100;
+  const f = r > 0 ? r / (1 - Math.pow(1 + r, -n)) : 1 / n;
+  const loanCap = pay / f / 1e4;                       // 萬
+  const ltv = S.ltv / 10;
+  const byPay = loanCap / ltv, byDown = S.down / (1 - ltv);
+  const cap = Math.min(byPay, byDown);
+  const loan = cap * ltv;
+  const mpay = loan * 1e4 * f;
+  return {pay, loanCap, byPay, byDown, cap, loan, mpay, interest: mpay * n / 1e4 - loan};
+}
+function median(a) { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+const ok = (row, c) => row[1] <= c.cap && (!S.two || row[3] >= 2);
+function render() {
+  if (!D) return;
+  const c = calc();
+  const rows = D.rows.filter(x => x[0] === S.dist && (!S.two || x[3] >= 2));
+  const n = rows.filter(x => x[1] <= c.cap).length;
+  $('cnt').textContent = fmt(n);
+  $('cntof').textContent = `/ ${fmt(rows.length)} 間在預算內`;
+  $('cntsub').textContent = `${D.dists[S.dist]}・總價上限 ${fmt(c.cap)} 萬・占 ${rows.length ? (n / rows.length * 100).toFixed(1) : 0}%`;
+  $('shareV').textContent = (Math.abs(S.share - 100 / 3) < 0.05 ? '1/3' : Math.round(S.share) + '%');
+  $('ltvV').textContent = S.ltv + ' 成';
+  const lim = c.byPay <= c.byDown ? '月付上限' : '頭期款';
+  $('sum').innerHTML = [
+    `每月最多付 <b>${fmt(c.pay)}</b> 元`,
+    `用月付算，最多可借 <b>${fmt(c.loanCap)}</b> 萬`,
+    `月付撐起的總價 ${fmt(c.byPay)} 萬・頭期撐起 ${fmt(c.byDown)} 萬`,
+    `<span class="r">總價上限 <b>${fmt(c.cap)}</b> 萬</span>（卡在${lim}）`,
+    `實際貸款 ${fmt(c.loan)} 萬・月付 ${fmt(c.mpay)} 元`,
+    `${S.yrs} 年利息合計約 ${fmt(c.interest)} 萬`
+  ].map(s => `<li>${s}</li>`).join('');
+  $('tb').innerHTML = D.dists.map((nm, i) => {
+    const rs = D.rows.filter(x => x[0] === i && (!S.two || x[3] >= 2));
+    const k = rs.filter(x => x[1] <= c.cap).length;
+    const used = rs.filter(x => x[4] === 0);
+    const u = median(used.map(x => x[5]));
+    return `<tr class="${i === S.dist ? 'on' : ''}"><td>${nm}</td><td>${fmt(rs.length)}</td><td>${fmt(k)}</td><td>${rs.length ? (k / rs.length * 100).toFixed(0) : 0}%</td><td>${u ? u.toFixed(1) + ' 萬/坪' : '—'}</td></tr>`;
+  }).join('');
+  draw(rows, c);
+}
+const svg = $('svg'), fig = $('fig');
+function draw(rows, c) {
+  const W = fig.clientWidth, H = fig.clientHeight;
+  if (!W) return;
+  const m = {l: W < 520 ? 46 : 60, r: W < 520 ? 64 : 84, t: 22, b: 38};
+  const PM = 100, TM = 6000;
+  const X = p => m.l + (W - m.l - m.r) * Math.min(p, PM) / PM;
+  const Y = v => H - m.b - (H - m.t - m.b) * Math.min(v, TM) / TM;
+  const cs = getComputedStyle(document.documentElement);
+  let s = '';
+  const tx = W < 520 ? [25, 50, 75, 100] : [20, 40, 60, 80, 100];
+  s += `<line x1="${m.l}" y1="${H - m.b}" x2="${W - m.r + 10}" y2="${H - m.b}" stroke="var(--line)" stroke-width="2"/>`;
+  s += `<line x1="${m.l}" y1="${H - m.b}" x2="${m.l}" y2="${m.t - 6}" stroke="var(--line)" stroke-width="2"/>`;
+  tx.forEach(p => s += `<text x="${X(p)}" y="${H - m.b + 22}" text-anchor="middle">${p}</text>`);
+  s += `<text x="${W - m.r + 16}" y="${H - m.b + 22}">坪</text>`;
+  [1000, 2000, 3000, 4000, 5000, 6000].forEach(v => s += `<text x="${m.l - 8}" y="${Y(v) + 5}" text-anchor="end">${W < 520 ? v / 1000 + 'k' : v.toLocaleString()}</text>`);
+  s += `<text x="${m.l + 8}" y="${m.t + 4}">總價（萬元）</text>`;
+  const rr = W < 520 ? 2.6 : 3.4;
+  let a = '', b = '';
+  rows.forEach(x => {
+    if (x[2] > PM || x[1] > TM) return;
+    const d = `<circle cx="${X(x[2]).toFixed(1)}" cy="${Y(x[1]).toFixed(1)}" r="${rr}"`;
+    if (x[1] <= c.cap) b += d + ` fill="var(--pen)"/>`; else a += d + ` fill="var(--dot)"/>`;
+  });
+  s += a + b;
+  const yc = Y(c.cap);
+  s += `<line x1="${m.l}" y1="${yc}" x2="${W - m.r}" y2="${yc}" stroke="var(--pen)" stroke-width="3"/>`;
+  s += `<text x="${W - m.r + 6}" y="${yc + 5}" style="fill:var(--pen);font-weight:700">${fmt(c.cap)} 萬</text>`;
+  svg.innerHTML = s;
+}
+const ro = new ResizeObserver(() => render());
+ro.observe(fig);
+function sync() { ['inc', 'share', 'down', 'rate', 'yrs', 'ltv'].forEach(k => $(k).value = S[k]); $('dist').value = String(S.dist); $('two').checked = S.two; }
+['inc', 'share', 'down', 'rate', 'yrs', 'ltv'].forEach(k => $(k).addEventListener('input', e => { const v = parseFloat(e.target.value); if (!isNaN(v)) { S[k] = v; render(); } }));
+$('dist').addEventListener('change', e => { S.dist = +e.target.value; render(); });
+$('two').addEventListener('change', e => { S.two = e.target.checked; render(); });
+document.querySelectorAll('[data-p]').forEach(bt => bt.addEventListener('click', () => { Object.assign(S, {dist: 0}, PRE[bt.dataset.p]); sync(); render(); }));
+fetch('deals.json').then(r => r.json()).then(j => {
+  D = j;
+  $('dist').innerHTML = D.dists.map((d, i) => `<option value="${i}">${d}</option>`).join('');
+  sync(); render();
+}).catch(() => { $('cntsub').textContent = '資料載入失敗，請重新整理頁面'; });
+}
+</script>
+
+</body>
+</html>
